@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Repo Recommender</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --border: #30363d;
+      --text-primary: #f0f6fc;
+      --text-secondary: #8b949e;
+      --accent: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-orange: #d29922;
+      --accent-purple: #a371f7;
+      --accent-pink: #f778ba;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    header {
+      text-align: center;
+      padding: 40px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 30px;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #58a6ff, #a371f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+    }
+    
+    .search-box {
+      max-width: 600px;
+      margin: 30px auto;
+      position: relative;
+    }
+    
+    .search-box input {
+      width: 100%;
+      padding: 16px 24px;
+      font-size: 1.1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+    
+    .search-box input::placeholder {
+      color: var(--text-secondary);
+    }
+    
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 30px;
+    }
+    
+    .category-tab {
+      padding: 10px 20px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+    }
+    
+    .category-tab:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+    
+    .category-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    
+    .category-section {
+      margin-bottom: 50px;
+    }
+    
+    .category-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .category-title {
+      font-size: 1.5rem;
+      color: var(--text-primary);
+    }
+    
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    
+    .repo-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    
+    .repo-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    
+    .repo-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    
+    .repo-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+    }
+    
+    .repo-name {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    
+    .repo-name:hover {
+      text-decoration: underline;
+    }
+    
+    .repo-description {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 15px;
+      min-height: 45px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .repo-stats {
+      display: flex;
+      gap: 20px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+    
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    
+    .stat-star {
+      color: var(--accent-orange);
+    }
+    
+    .stat-fork {
+      color: var(--text-secondary);
+    }
+    
+    .language-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+    
+    .purposes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    
+    .purpose-tag {
+      padding: 4px 10px;
+      background: var(--bg-tertiary);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--accent-purple);
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 60px;
+      color: var(--text-secondary);
+    }
+    
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .error {
+      text-align: center;
+      padding: 40px;
+      color: #f85149;
+    }
+    
+    .hidden {
+      display: none;
+    }
+    
+    .last-updated {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔍 GitHub Repo Recommender</h1>
+      <p class="subtitle">Discover trending repositories based on functionality & category</p>
+      
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search repos (e.g., AI, blockchain, CLI tools)...">
+      </div>
+    </header>
+    
+    <div class="category-tabs" id="categoryTabs">
+      <button class="category-tab active" data-category="all">🔥 All Trending</button>
+      <button class="category-tab" data-category="ai-ml">🤖 AI & ML</button>
+      <button class="category-tab" data-category="web3">⛓️ Web3</button>
+      <button class="category-tab" data-category="dev-tools">🛠️ Dev Tools</button>
+      <button class="category-tab" data-category="frontend">💻 Frontend</button>
+      <button class="category-tab" data-category="backend">⚙️ Backend</button>
+      <button class="category-tab" data-category="security">🔒 Security</button>
+      <button class="category-tab" data-category="games">🎮 Games</button>
+    </div>
+    
+    <div id="results">
+      <div class="loading">
+        <div class="loading-spinner"></div>
+        <p>Loading trending repositories...</p>
+      </div>
+    </div>
+    
+    <div class="last-updated" id="lastUpdated"></div>
+  </div>
+  
+  <script>
+    const API_BASE = '/api';
+    let currentCategory = 'all';
+    let allData = null;
+    
+    const languageColors = {
+      'JavaScript': '#f1e05a',
+      'TypeScript': '#3178c6',
+      'Python': '#3572A5',
+      'Go': '#00ADD8',
+      'Rust': '#dea584',
+      'Java': '#b07219',
+      'C++': '#f34b7d',
+      'C': '#555555',
+      'Ruby': '#701516',
+      'PHP': '#4F5D95',
+      'Swift': '#F05138',
+      'Kotlin': '#A97BFF',
+      'Shell': '#89e051',
+      'Vue': '#41b883',
+      'HTML': '#e34c26',
+      'CSS': '#563d7c'
+    };
+    
+    function getLanguageColor(lang) {
+      return languageColors[lang] || '#8b949e';
+    }
+    
+    function formatNumber(num) {
+      if (num >= 1000) {
+        return (num / 1000).toFixed(1) + 'k';
+      }
+      return num;
+    }
+    
+    function renderRepoCard(repo) {
+      return `
+        <div class="repo-card" onclick="window.open('${repo.url}', '_blank')">
+          <div class="repo-header">
+            <img src="${repo.ownerAvatar}" alt="${repo.owner}" class="repo-avatar">
+            <a href="${repo.url}" target="_blank" class="repo-name">${repo.name}</a>
+          </div>
+          <p class="repo-description">${repo.description || 'No description available'}</p>
+          <div class="repo-stats">
+            <span class="stat stat-star">⭐ ${formatNumber(repo.stars)}</span>
+            <span class="stat stat-fork">⑂ ${formatNumber(repo.forks)}</span>
+            ${repo.language ? `<span class="stat"><span class="language-dot" style="background: ${getLanguageColor(repo.language)}"></span>${repo.language}</span>` : ''}
+          </div>
+          ${repo.purposes ? `
+            <div class="purposes">
+              ${repo.purposes.map(p => `<span class="purpose-tag">${p}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+    
+    function renderCategory(data, categoryName) {
+      if (!data || data.length === 0) {
+        return `<p style="color: var(--text-secondary); text-align: center; padding: 40px;">No repositories found</p>`;
+      }
+      
+      return `
+        <div class="category-section">
+          <div class="category-header">
+            <h2 class="category-title">${categoryName}</h2>
+          </div>
+          <div class="repo-grid">
+            ${data.map(renderRepoCard).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderAllCategories(data) {
+      let html = '';
+      for (const [category, content] of Object.entries(data)) {
+        if (content.repos && content.repos.length > 0) {
+          html += renderCategory(content.repos, content.name);
+        }
+      }
+      return html || '<p class="error">No data available</p>';
+    }
+    
+    function renderSearchResults(data, query) {
+      if (!data || data.length === 0) {
+        return `<div class="error">No repositories found for "${query}"</div>`;
+      }
+      
+      return `
+        <div class="category-section">
+          <div class="category-header">
+            <h2 class="category-title">🔍 Search: "${query}"</h2>
+          </div>
+          <div class="repo-grid">
+            ${data.map(renderRepoCard).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    function showLoading() {
+      document.getElementById('results').innerHTML = `
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <p>Loading...</p>
+        </div>
+      `;
+    }
+    
+    function showError(message) {
+      document.getElementById('results').innerHTML = `<div class="error">${message}</div>`;
+    }
+    
+    async function loadTrending() {
+      showLoading();
+      try {
+        const response = await fetch(`${API_BASE}/trending`);
+        const result = await response.json();
+        
+        if (result.success) {
+          allData = result.data;
+          document.getElementById('results').innerHTML = renderAllCategories(allData);
+          
+          const date = new Date(result.timestamp);
+          document.getElementById('lastUpdated').textContent = `Last updated: ${date.toLocaleString()}`;
+        } else {
+          showError(result.error || 'Failed to load repositories');
+        }
+      } catch (error) {
+        showError('Error loading data: ' + error.message);
+      }
+    }
+    
+    async function loadCategory(category) {
+      showLoading();
+      try {
+        const response = await fetch(`${API_BASE}/category/${category}`);
+        const result = await response.json();
+        
+        if (result.success) {
+          document.getElementById('results').innerHTML = renderCategory(result.data, result.categoryName);
+        } else {
+          showError(result.error || 'Failed to load category');
+        }
+      } catch (error) {
+        showError('Error loading data: ' + error.message);
+      }
+    }
+    
+    async function searchRepos(query) {
+      showLoading();
+      try {
+        const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+        const result = await response.json();
+        
+        if (result.success) {
+          document.getElementById('results').innerHTML = renderSearchResults(result.data, result.query);
+        } else {
+          showError(result.error || 'Search failed');
+        }
+      } catch (error) {
+        showError('Error searching: ' + error.message);
+      }
+    }
+    
+    // Event Listeners
+    document.getElementById('categoryTabs').addEventListener('click', (e) => {
+      if (e.target.classList.contains('category-tab')) {
+        document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+        e.target.classList.add('active');
+        
+        const category = e.target.dataset.category;
+        currentCategory = category;
+        
+        if (category === 'all') {
+          loadTrending();
+        } else {
+          loadCategory(category);
+        }
+      }
+    });
+    
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      const query = e.target.value.trim();
+      
+      if (query.length > 0) {
+        searchTimeout = setTimeout(() => searchRepos(query), 500);
+      } else {
+        if (currentCategory === 'all') {
+          loadTrending();
+        } else {
+          loadCategory(currentCategory);
+        }
+      }
+    });
+    
+    // Initial load
+    loadTrending();
+  </script>
+</body>
+</html>

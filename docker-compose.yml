@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  github-recommender:
+    build: .
+    ports:
+      - "3003:3003"
+    environment:
+      - PORT=3003
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+    restart: unless-stopped
